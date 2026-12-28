@@ -6,7 +6,10 @@
  *   success → { success: true,  message, data }
  *   failure → { success: false, code, message, ...extra }
  */
-import { CONFIG } from '../config.js';
+
+// آدرس دقیق سرور رندر بدون اسلش انتهایی
+const API_BASE_URL = 'https://test-aq1b.onrender.com';
+const REQUEST_TIMEOUT_MS = 15000; // مهلت انتظار ۱۵ ثانیه
 
 export class ApiError extends Error {
   constructor(message, details = {}) {
@@ -18,25 +21,28 @@ export class ApiError extends Error {
 
 async function post(path, body, extraHeaders = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  // توکن، اگر در localStorage ذخیره شده باشد
+  // دریافت توکن از localStorage (در صورت وجود)
   const token =
     localStorage.getItem('token') ||
     localStorage.getItem('authToken') ||
     localStorage.getItem('accessToken');
 
   try {
-    const response = await fetch(`${CONFIG.API_BASE}${path}`, {
+    // ترکیب دقیق آدرس رندر با مسیر روت (جلوگیری از دو اسلش //)
+    const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}), // اصلاح فرمت استاندارد توکن
         ...extraHeaders,
       },
       body: JSON.stringify(body),
-      credentials: 'include', // ✅ کراس‌اوریجین: github.io → onrender.com
+      credentials: 'include', // اتصال کراس‌اوریجین به Render
       signal: controller.signal,
     });
 
@@ -56,7 +62,7 @@ async function post(path, body, extraHeaders = {}) {
     if (err instanceof ApiError) throw err;
 
     if (err.name === 'AbortError' || err.code === 20) {
-      throw new ApiError('پاسخی از سرور دریافت نشد. دوباره تلاش کنید.', { code: 'TIMEOUT' });
+      throw new ApiError('پاسخی از سرور دریافت نشد. زمان درخواست به پایان رسید.', { code: 'TIMEOUT' });
     }
 
     throw new ApiError('ارتباط با سرور برقرار نشد. اینترنت خود را بررسی کنید.', { code: 'NETWORK' });
@@ -66,10 +72,10 @@ async function post(path, body, extraHeaders = {}) {
 }
 
 export const authApi = {
-  /** → { expiresIn, resendAfter }  (seconds) */
-  sendOtp: (phone) => post('/send-otp', { phone }),
+  /** → { expiresIn, resendAfter }  (ارسال کد پیامکی) */
+  sendOtp: (phone) => post('/api/auth/send-otp', { phone }),
 
-  /** → { user, token, isNewUser } */
+  /** → { user, token, isNewUser }  (بررسی و تایید کد پیامکی) */
   verifyOtp: ({ firstName, lastName, phone, code }) =>
-    post('/verify-otp', { firstName, lastName, phone, code }),
+    post('/api/auth/verify', { firstName, lastName, phone, code }),
 };
