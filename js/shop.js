@@ -78,7 +78,7 @@ const PRODUCTS = [
 ];
 
 const SIZES = ['37', '38', '39', '40'];
-const API_BASE = 'https://kafshjomjome.onrender.com/api';
+const API_BASE = 'https://test-aq1b.onrender.com';
 
 
 // State
