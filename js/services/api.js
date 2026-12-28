@@ -19,23 +19,12 @@ export class ApiError extends Error {
 
 async function post(path, body, extraHeaders = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS
-  );
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
 
   try {
     const url = new URL(path, API_BASE_URL).toString();
-
-    // توکن را فقط در محیط مرورگر می‌خوانیم.
-    const token =
-      typeof window !== 'undefined'
-        ? (
-            localStorage.getItem('token') ||
-            localStorage.getItem('authToken') ||
-            localStorage.getItem('accessToken')
-          )
-        : null;
 
     const headers = {
       'Content-Type': 'application/json',
@@ -43,10 +32,8 @@ async function post(path, body, extraHeaders = {}) {
       ...extraHeaders,
     };
 
-    // توکن واقعی را می‌فرستیم؛ مقدار ثابت و ساختگی استفاده نمی‌کنیم.
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
+    // این مسیرها عمومی‌اند و پیش از ورود توکن ندارند.
+    // بنابراین Authorization برای send-otp و verify ارسال نمی‌شود.
 
     const response = await fetch(url, {
       method: 'POST',
@@ -60,7 +47,8 @@ async function post(path, body, extraHeaders = {}) {
 
     if (!response.ok || !payload?.success) {
       const message =
-        payload?.message || `درخواست ناموفق بود (HTTP ${response.status}).`;
+        payload?.message ||
+        `درخواست ناموفق بود (HTTP ${response.status}).`;
 
       const details = {
         status: response.status,
@@ -68,7 +56,6 @@ async function post(path, body, extraHeaders = {}) {
         ...(payload && typeof payload === 'object' ? payload : {}),
       };
 
-      // برای خطایابی در کنسول مرورگر؛ اطلاعات حساس را لاگ نکن.
       console.error('[API Error]', {
         url,
         status: response.status,
@@ -90,6 +77,7 @@ async function post(path, body, extraHeaders = {}) {
         'پاسخی از سرور دریافت نشد؛ زمان درخواست به پایان رسید.',
         { code: 'TIMEOUT' }
       );
+
       console.error('[API Error]', error.message);
       throw error;
     }
