@@ -19,7 +19,7 @@ async function checkAuth() {
   try {
     const token = getStoredToken();
 
-    const res = await fetch('https://kafshjomjome.onrender.com/api/auth/verify', {
+    const res = await fetch('https://test-aq1b.onrender.com', {
       credentials: 'include',
       headers: {
         Accept: 'application/json',
