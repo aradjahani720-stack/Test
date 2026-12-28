@@ -29,16 +29,23 @@ export function createApp({ otpService, authService, orderService, tokenService,
     'http://127.0.0.1:5500',
   ];
 
+  // تنظیم اصلاح‌شده CORS
   app.use(cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error('Not allowed by CORS'));
+      const cleanOrigin = origin.replace(/\/$/, '');
+      if (allowedOrigins.includes(cleanOrigin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   }));
+
+  // پاسخ خودکار به درخواست‌های Preflight (OPTIONS)
+  app.options('*', cors());
 
   // Security headers. The CSP only allows our own scripts + the Vazirmatn font CDN.
   app.use(
@@ -77,7 +84,7 @@ export function createApp({ otpService, authService, orderService, tokenService,
       for (const part of header.split(';')) {
         const idx = part.indexOf('=');
         if (idx === -1) continue;
-        const key = part.slice(0, idx).trim();
+        const key = part.slice(idx + 1).trim();
         const value = part.slice(idx + 1).trim();
         try {
           req.cookies[key] = decodeURIComponent(value);
