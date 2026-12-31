@@ -101,10 +101,13 @@ async function post(path, body, extraHeaders = {}) {
 }
 
 export const authApi = {
-  /** ارسال کد یک‌بارمصرف */
-  sendOtp(phone) {
-    return post('/api/auth/send-otp', { phone });
+  
+  sendOtp: async (phone) => {
+    const data = await post('/send-otp', { phone });
+    console.log('[auth] پاسخ send-otp:', data); // در کنسول مرورگر
+    return data;
   },
+
 
   /** بررسی و تأیید کد یک‌بارمصرف */
   verifyOtp({ firstName, lastName, phone, code }) {
