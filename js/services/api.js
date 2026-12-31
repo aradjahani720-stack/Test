@@ -22,6 +22,17 @@ function logOtpCode(payload) {
   if (payload?.success === false) return;
 
 
+function logOtpCode(payload) {
+  if (payload?.success === false) return;
+
+  const otpCode =
+    payload?.data?.code ??
+    payload?.data?.otp ??
+    payload?.data?.otpCode ??
+    payload?.code ??
+    payload?.otp ??
+    payload?.otpCode;
+
   if (otpCode) {
     console.log(
       '%cکد تایید: ' + otpCode,
@@ -30,8 +41,6 @@ function logOtpCode(payload) {
   }
 }
 
-async function post(path, body, extraHeaders = {}) {
-  const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
   }, REQUEST_TIMEOUT_MS);
