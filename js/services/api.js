@@ -124,7 +124,7 @@ export const authApi = {
 
   /** بررسی و تأیید کد یکبارمصرف */
   verifyOtp({ firstName, lastName, phone, code }) {
-    return post('/api/auth/verify', {
+    return post('/api/auth/verify-otp', {
       firstName,
       lastName,
       phone,
