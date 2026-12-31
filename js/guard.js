@@ -23,7 +23,7 @@ async function checkAuth() {
       console.warn('[guard] توکنی در localStorage یافت نشد.');
     }
 
-    const res = await fetch('https://test-aq1b.onrender.com', {
+    const res = await fetch('https://test-aq1b.onrender.com/api/auth/verify-otp', {
       credentials: 'include',
       headers: {
         Accept: 'application/json',
