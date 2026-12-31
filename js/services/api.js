@@ -43,7 +43,13 @@ async function post(path, body, extraHeaders = {}) {
       signal: controller.signal,
     });
 
-    const payload = await response.json().catch(() => null);
+        // نمایش پاسخ سرور و کد تایید (در صورت وجود) در کنسول مرورگر
+    console.log(`[api] POST ${path} →`, response.status, payload);
+    const otpCode = payload?.data?.code ?? payload?.data?.otp ?? payload?.code ?? payload?.otp;
+    if (otpCode) {
+      console.log('%cکد تایید: ' + otpCode, 'color:#0a0;font-weight:bold;font-size:16px');
+    }
+
 
     if (!response.ok || !payload?.success) {
       const message =
