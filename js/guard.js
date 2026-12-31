@@ -7,7 +7,7 @@ const path = window.location.pathname;
 
 async function checkAuth() {
   try {
-    const res = await fetch('https://test-aq1b.onrender.com', {
+    const res = await fetch('', {
       credentials: 'include',
       headers: { Accept: 'application/json' },
     });
