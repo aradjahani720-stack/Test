@@ -1,18 +1,12 @@
-﻿/**
+/**
  * Composition root: the ONLY place where concrete implementations are chosen and wired together.
  *
- *   env â”€â–º store (Redis | memory) â”€â”
- *   env â”€â–º sms driver â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¼â”€â–º otpService â”€â”
- *   env â”€â–º user repository (SQLite)â”˜               â”œâ”€â–º authService â”€â–º controller â”€â–º routes â”€â–º app
- *   env â”€â–º token service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+ *   env -> store (Redis | memory) -.
+ *   env -> sms driver ------------+
+ *   env -> user repository (SQLite)+-> otpService -.
+ *   env -> token service ----------+              +-> authService -> controller -> routes -> app
  */
 import cors from 'cors';
-
-app.use(cors({
-  origin: 'https://aradjahani720-stack.github.io',
-  credentials: true
-}));
-
 import { env } from './config/env.js';
 import { createStore } from './store/index.js';
 import { createSmsDriver } from './sms/index.js';
@@ -31,7 +25,10 @@ const orderRepo = createOrderRepository({ db: userRepo.db });
 orderRepo.init();
 
 const otpService = createOtpService({ store, sms, config: env.otp });
-const tokenService = createTokenService({ secret: env.jwt.secret, expiresInSeconds: env.jwt.expiresInSeconds });
+const tokenService = createTokenService({
+  secret: env.jwt.secret, // در Render متغیر JWT_SECRET را تنظیم کنید
+  expiresInSeconds: env.jwt.expiresInSeconds,
+});
 const authService = createAuthService({ otpService, userRepo, tokenService });
 const orderService = createOrderService({ orderRepository: orderRepo });
 
@@ -43,10 +40,21 @@ const app = createApp({
   tokenService,
   config: env,
 });
-const server = app.listen(env.port, () => console.info(`ðŸ›’ Shoe store auth running â†’ http://localhost:${env.port}`));
+
+// CORS باید بعد از ساختهشدن app اضافه شود.
+app.use(cors({
+  origin: 'https://aradjahani720-stack.github.io',
+  credentials: true,
+}));
+
+const server = app.listen(env.port, () => {
+  console.info(`Shoe store auth running -> http://localhost:${env.port}`);
+});
+
+// جلوگیری از بستهشدن بیدلیل پروسه (مثلاً روی برخی پلتفرمها).
 setInterval(() => {}, 1000 * 60 * 60);
 
-// Graceful shutdown (Docker / PM2 send SIGTERM).
+// خاموشی نرم (Docker / PM2 سیگنال SIGTERM میفرستند).
 const shutdown = async () => {
   server.close(async () => {
     await store.close();
@@ -54,7 +62,6 @@ const shutdown = async () => {
     process.exit(0);
   });
 };
+
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
-
-
