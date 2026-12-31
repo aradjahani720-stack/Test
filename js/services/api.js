@@ -1,10 +1,6 @@
 /**
  * The ONLY file that talks to the backend.
  * UI code calls authApi.sendOtp(...) and handles an ApiError – it never touches fetch().
- *
- * Backend response shapes:
- *   success → { success: true,  message, data }
- *   failure → { success: false, code, message, ...extra }   (extra: retryAfter, attemptsLeft, fields, codeActive)
  */
 import { CONFIG } from '../config.js';
 
@@ -21,25 +17,34 @@ async function post(path, body) {
   const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
 
   try {
-const response = await fetch(`${CONFIG.API_BASE}${path}`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
-  credentials: 'include',
-  signal: controller.signal,
-});
+    const token = localStorage.getItem('token');
 
+    const response = await fetch(`${CONFIG.API_BASE}${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
 
     const payload = await response.json().catch(() => null);
 
     if (!response.ok || !payload?.success) {
       const { message, ...details } = payload ?? {};
-      throw new ApiError(message || 'خطای نامشخص از سمت سرور.', { status: response.status, ...details });
+      throw new ApiError(message || 'خطای نامشخص از سمت سرور.', {
+        status: response.status,
+        ...details,
+      });
     }
     return payload.data;
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    if (err.name === 'AbortError') throw new ApiError('پاسخی از سرور دریافت نشد. دوباره تلاش کنید.', { code: 'TIMEOUT' });
+    if (err.name === 'AbortError') {
+      throw new ApiError('پاسخی از سرور دریافت نشد. دوباره تلاش کنید.', { code: 'TIMEOUT' });
+    }
     throw new ApiError('ارتباط با سرور برقرار نشد. اینترنت خود را بررسی کنید.', { code: 'NETWORK' });
   } finally {
     clearTimeout(timer);
@@ -48,7 +53,12 @@ const response = await fetch(`${CONFIG.API_BASE}${path}`, {
 
 export const authApi = {
   /** → { expiresIn, resendAfter }  (seconds) */
-  sendOtp: (phone) => post('/send-otp', { phone }),
+  sendOtp: (phone) => post('/api/auth/send-otp', { phone }),
+
   /** → { user, token, isNewUser } */
-  verifyOtp: ({ firstName, lastName, phone, code }) => post('/verify-otp', { firstName, lastName, phone, code }),
+  verifyOtp: async ({ firstName, lastName, phone, code }) => {
+    const data = await post('/api/auth/verify-otp', { firstName, lastName, phone, code });
+    if (data?.token) localStorage.setItem('token', data.token);
+    return data;
+  },
 };
