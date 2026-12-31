@@ -19,13 +19,8 @@ export class ApiError extends Error {
 
 /** اگر پاسخ شامل کد تایید باشد، در کنسول مرورگر نمایش بده */
 function logOtpCode(payload) {
-  const otpCode =
-    payload?.data?.code ??
-    payload?.data?.otp ??
-    payload?.data?.otpCode ??
-    payload?.code ??
-    payload?.otp ??
-    payload?.otpCode;
+  if (payload?.success === false) return;
+
 
   if (otpCode) {
     console.log(
