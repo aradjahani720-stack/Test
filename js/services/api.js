@@ -116,7 +116,7 @@ async function post(path, body, extraHeaders = {}) {
 
 export const authApi = {
   sendOtp: async (phone) => {
-    const data = await post('/send-otp', { phone });
+    const data = await post('/api/auth/send-otp', { phone });
     console.log('[auth] پاسخ send-otp:', data); // در کنسول مرورگر
     logOtpCode({ data });
     return data;
