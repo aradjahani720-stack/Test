@@ -1,6 +1,10 @@
 /**
  * The ONLY file that talks to the backend.
  * UI code calls authApi.sendOtp(...) and handles an ApiError – it never touches fetch().
+ *
+ * Backend response shapes:
+ *   success → { success: true,  message, data }
+ *   failure → { success: false, code, message, ...extra }   (extra: retryAfter, attemptsLeft, fields, codeActive)
  */
 import { CONFIG } from '../config.js';
 
@@ -12,6 +16,12 @@ export class ApiError extends Error {
   }
 }
 
+function buildUrl(path) {
+  const base = CONFIG.API_BASE.replace(/\/+$/, '');
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${cleanPath}`;
+}
+
 async function post(path, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
@@ -19,7 +29,7 @@ async function post(path, body) {
   try {
     const token = localStorage.getItem('token');
 
-    const response = await fetch(`${CONFIG.API_BASE}${path}`, {
+    const response = await fetch(buildUrl(path), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -58,7 +68,9 @@ export const authApi = {
   /** → { user, token, isNewUser } */
   verifyOtp: async ({ firstName, lastName, phone, code }) => {
     const data = await post('/api/auth/verify-otp', { firstName, lastName, phone, code });
-    if (data?.token) localStorage.setItem('token', data.token);
+    if (data?.token) {
+      localStorage.setItem('token', data.token);
+    }
     return data;
   },
 };
