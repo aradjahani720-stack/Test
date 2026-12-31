@@ -1,6 +1,6 @@
 /**
- * تنها فایل فرانت‌اند که با بک‌اند ارتباط دارد.
- * UI از authApi.sendOtp(...) و authApi.verifyOtp(...) استفاده می‌کند.
+ * تنها فایل فرانتاند که با بکاند ارتباط دارد.
+ * UI از authApi.sendOtp(...) و authApi.verifyOtp(...) استفاده میکند.
  *
  * پاسخ موفق:  { success: true, message, data }
  * پاسخ ناموفق: { success: false, code, message, ...extra }
@@ -14,6 +14,24 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
     Object.assign(this, details);
+  }
+}
+
+/** اگر پاسخ شامل کد تایید باشد، در کنسول مرورگر نمایش بده */
+function logOtpCode(payload) {
+  const otpCode =
+    payload?.data?.code ??
+    payload?.data?.otp ??
+    payload?.data?.otpCode ??
+    payload?.code ??
+    payload?.otp ??
+    payload?.otpCode;
+
+  if (otpCode) {
+    console.log(
+      '%cکد تایید: ' + otpCode,
+      'color:#0a0;font-weight:bold;font-size:16px'
+    );
   }
 }
 
@@ -32,9 +50,6 @@ async function post(path, body, extraHeaders = {}) {
       ...extraHeaders,
     };
 
-    // این مسیرها عمومی‌اند و پیش از ورود توکن ندارند.
-    // بنابراین Authorization برای send-otp و verify ارسال نمی‌شود.
-
     const response = await fetch(url, {
       method: 'POST',
       headers,
@@ -43,13 +58,12 @@ async function post(path, body, extraHeaders = {}) {
       signal: controller.signal,
     });
 
-        // نمایش پاسخ سرور و کد تایید (در صورت وجود) در کنسول مرورگر
-    console.log(`[api] POST ${path} →`, response.status, payload);
-    const otpCode = payload?.data?.code ?? payload?.data?.otp ?? payload?.code ?? payload?.otp;
-    if (otpCode) {
-      console.log('%cکد تایید: ' + otpCode, 'color:#0a0;font-weight:bold;font-size:16px');
-    }
+    // خواندن پاسخ سرور (قبل از استفاده از payload)
+    const payload = await response.json().catch(() => null);
 
+    // نمایش پاسخ سرور و کد تایید (در صورت وجود) در کنسول مرورگر
+    console.log(`[api] POST ${path} →`, response.status, payload);
+    logOtpCode(payload);
 
     if (!response.ok || !payload?.success) {
       const message =
@@ -101,15 +115,14 @@ async function post(path, body, extraHeaders = {}) {
 }
 
 export const authApi = {
-  
   sendOtp: async (phone) => {
     const data = await post('/send-otp', { phone });
     console.log('[auth] پاسخ send-otp:', data); // در کنسول مرورگر
+    logOtpCode({ data });
     return data;
   },
 
-
-  /** بررسی و تأیید کد یک‌بارمصرف */
+  /** بررسی و تأیید کد یکبارمصرف */
   verifyOtp({ firstName, lastName, phone, code }) {
     return post('/api/auth/verify', {
       firstName,
