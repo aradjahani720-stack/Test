@@ -30,16 +30,19 @@ async function checkAuth() {
     if (!res.ok) return null;
 
     const data = await res.json().catch(() => ({}));
+        console.log('[guard] نتیجهٔ verify:', data);
+
 
     // اگر سرور صریحاً لاگین‌نشده اعلام کرد
     if (data.authenticated === false || data.success === false) return null;
 
     // شکل‌های مختلف پاسخ سرور
     return data.user || data;
-  } catch {
-    return null;
-  }
-}
+40:  } catch (err) {
+       console.warn('[guard] خطا در verify:', err);
+41:    return null;
+42:  }
+
 
 (async () => {
   const user = await checkAuth();
