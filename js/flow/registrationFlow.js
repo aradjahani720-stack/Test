@@ -296,7 +296,7 @@ export class RegistrationFlow {
     
     // Redirect to shop after a brief delay to show success message
     setTimeout(() => {
-      window.location.href = '/shop.html';
+      window.location.href = './shop.html';
     }, 1500);
   }
 
