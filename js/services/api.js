@@ -17,10 +17,18 @@ export class ApiError extends Error {
 }
 
 function buildUrl(path) {
-  const base = CONFIG.API_BASE.replace(/\/+$/, '');
-  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  let base = CONFIG.API_BASE.replace(/\/+$/, '');
+  let cleanPath = path.startsWith('/') ? path : `/${path}`;
+
+  // اگر base به /api ختم میشود ولی مسیر هم با /api/ شروع میشود،
+  // یکی از آنها را حذف کن تا آدرس /api/api/... نشود
+  if (base.endsWith('/api') && cleanPath.startsWith('/api/')) {
+    base = base.slice(0, -4); // '/api' را از انتهای base بردار
+  }
+
   return `${base}${cleanPath}`;
 }
+
 
 async function post(path, body) {
   const controller = new AbortController();
