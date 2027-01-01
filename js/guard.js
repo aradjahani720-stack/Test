@@ -1,58 +1,79 @@
-/**
- * Route guard
- * - روی صفحه ثبتنام/ورود: اگر کاربر از قبل لاگین است → مستقیم برو فروشگاه
- * - روی صفحه فروشگاه: اگر لاگین نیست → برگرد به ثبتنام
- */
-import { CONFIG } from './config.js';
+import { authApi, ApiError } from './services/api.js';
+import { config } from './config.js';
 
-const path = window.location.pathname;
+function appUrl(file) {
+  const p = window.location.pathname;
+  const dir = p.substring(0, p.lastIndexOf('/') + 1);
+  return dir + file;
+}
 
-const isShop = path.endsWith('./shop.html');
-const isAuthPage =
-  path.endsWith('/index.html') ||
-  path.endsWith('/signup.html') ||
-  path === '/' ||
-  path === '/Test' ||
-  path.endsWith('/Test/');
+function getToken() {
+  return localStorage.getItem('token');
+}
 
-async function checkAuth() {
-  const token = localStorage.getItem('token');
-  if (!token) return null; // بدون توکن، اصلاً درخواست نفرست
+function clearToken() {
+  localStorage.removeItem('token');
+}
 
+function isAuthPage(path) {
+  return (
+    path.endsWith('/index.html') ||
+    path.endsWith('/signup.html') ||
+    path === '/Test' ||
+    path.endsWith('/Test/')
+  );
+}
+
+export function guard() {
+  const path = window.location.pathname;
+  const token = getToken();
+  const authPage = isAuthPage(path);
+
+  // صفحههای ورود/ثبتنام: اگر توکن معتبر هست، برو به فروشگاه
+  if (authPage) {
+    if (!token) return;
+    verify(token, true);
+    return;
+  }
+
+  // صفحههای محافظتشده (shop.html ...):
+  // بدون توکن → برو به ورود
+  if (!token) {
+    window.location.replace(appUrl('index.html'));
+    return;
+  }
+
+  verify(token, false);
+}
+
+async function verify(token, fromAuthPage) {
   try {
-    const res = await fetch(`${CONFIG.API_BASE.replace(/\/+$/, '')}/api/auth/me`, {
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`, // ✅ توکن واقعی کاربر
-      },
-    });
+    await authApi.me(); // هدر Authorization: Bearer <token> داخل api.js اضافه میشود
 
-    if (!res.ok) {
-      // توکن منقضی یا نامعتبر است
-      if (res.status === 401 || res.status === 403) {
-        localStorage.removeItem('token');
-      }
-      return null;
+    // توکن معتبر است
+    if (fromAuthPage) {
+      window.location.replace(appUrl('shop.html'));
     }
-    return await res.json().catch(() => null);
-  } catch {
-    return null; // خطای شبکه → کاربر را بیرون نکن
+  } catch (err) {
+    // فقط خطای احراز هویت → خروج
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+      clearToken();
+      if (!fromAuthPage) {
+        window.location.replace(appUrl('index.html'));
+      }
+      return;
+    }
+
+    // خطای شبکه، تایماوت یا 5xx (cold start رندر) →
+    // توکن را نگه دار، کاربر را بیرون نکن، فقط برای امتحان بعدی صبر کن
+    console.warn('[guard] بررسی توکن انجام نشد (شبکه/تایماوت):', err?.code || err?.message);
   }
 }
 
-(async () => {
-  const user = await checkAuth();
-
-  if (isAuthPage && user) {
-    window.location.replace('./shop.html');
-    return;
-  }
-
-  if (isShop && !user) {
-    window.location.replace('./index.html');
-    return;
-  }
-
-  // کاربر معتبر است → صفحه را نشان بده
-  document.documentElement.classList.add('auth-ready');
-})();
+// اختیاری: هر ۵ دقیقه یک بار بیسروصدا بررسی کن،
+// و فقط اگر قطعاً 401 بود خارج شو
+setInterval(() => {
+  const token = getToken();
+  if (!token) return;
+  verify(token, false);
+}, 5 * 60 * 1000);
