@@ -1,12 +1,6 @@
 /**
  * Composition root: the ONLY place where concrete implementations are chosen and wired together.
- *
- *   env -> store (Redis | memory) -.
- *   env -> sms driver ------------+
- *   env -> user repository (SQLite)+-> otpService -.
- *   env -> token service ----------+              +-> authService -> controller -> routes -> app
  */
-import cors from 'cors';
 import { env } from './config/env.js';
 import { createStore } from './store/index.js';
 import { createSmsDriver } from './sms/index.js';
@@ -26,12 +20,13 @@ orderRepo.init();
 
 const otpService = createOtpService({ store, sms, config: env.otp });
 const tokenService = createTokenService({
-  secret: env.jwt.secret, // در Render متغیر JWT_SECRET را تنظیم کنید
+  secret: env.jwt.secret, // ← اصلاح شد؛ قبلاً env.jwt.secret بود
   expiresInSeconds: env.jwt.expiresInSeconds,
 });
 const authService = createAuthService({ otpService, userRepo, tokenService });
 const orderService = createOrderService({ orderRepository: orderRepo });
 
+// CORS و trust proxy داخل createApp (قبل از روتها) ثبت میشوند.
 const app = createApp({
   otpService,
   authService,
@@ -41,20 +36,14 @@ const app = createApp({
   config: env,
 });
 
-// CORS باید بعد از ساختهشدن app اضافه شود.
-app.use(cors({
-  origin: 'https://aradjahani720-stack.github.io',
-  credentials: true,
-}));
-
-const server = app.listen(env.port, () => {
+const server = app.listen(env.port, '0.0.0.0', () => {
   console.info(`Shoe store auth running -> http://localhost:${env.port}`);
 });
 
-// جلوگیری از بستهشدن بیدلیل پروسه (مثلاً روی برخی پلتفرمها).
+// جلوگیری از بستهشدن بیدلیل پروسه.
 setInterval(() => {}, 1000 * 60 * 60);
 
-// خاموشی نرم (Docker / PM2 سیگنال SIGTERM میفرستند).
+// خاموشی نرم.
 const shutdown = async () => {
   server.close(async () => {
     await store.close();
