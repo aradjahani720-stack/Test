@@ -112,7 +112,7 @@ async function checkAuth() {
   const token = localStorage.getItem('token');
   if (!token) {
     console.warn('توکن یافت نشد. به صفحهٔ ورود منتقل می‌شود...');
-    window.location.href = '/';
+    window.location.href = './';
     return;
   }
 
@@ -127,7 +127,7 @@ async function checkAuth() {
       const errorData = await response.json().catch(() => null);
       console.error('جزئیات خطا:', errorData);
       localStorage.removeItem('token');
-      window.location.href = '/';
+      window.location.href = './';
       return;
     }
 
@@ -137,7 +137,7 @@ async function checkAuth() {
     if (!data.user) {
       console.error('کاربر در پاسخ یافت نشد:', data);
       localStorage.removeItem('token');
-      window.location.href = '/';
+      window.location.href = './';
       return;
     }
     
@@ -146,7 +146,7 @@ async function checkAuth() {
   } catch (error) {
     console.error('خطا در تایید احراز هویت:', error);
     localStorage.removeItem('token');
-    window.location.href = '/';
+    window.location.href = './';
   }
 }
 
@@ -417,7 +417,7 @@ async function logout() {
     // ignore network errors – still clear client-side state
   }
   localStorage.removeItem('token');
-  window.location.href = '/';
+  window.location.href = './';
 }
 
 /**
