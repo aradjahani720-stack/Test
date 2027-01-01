@@ -7,7 +7,7 @@ import { CONFIG } from './config.js';
 
 const path = window.location.pathname;
 
-const isShop = path.endsWith('/shop.html');
+const isShop = path.endsWith('./shop.html');
 const isAuthPage =
   path.endsWith('/index.html') ||
   path.endsWith('/signup.html') ||
