@@ -12,6 +12,7 @@ const isAuthPage =
   path.endsWith('/index.html') ||
   path.endsWith('/signup.html') ||
   path === '/' ||
+  path === '/Test' ||
   path.endsWith('/Test/');
 
 async function checkAuth() {
@@ -22,18 +23,20 @@ async function checkAuth() {
     const res = await fetch(`${CONFIG.API_BASE.replace(/\/+$/, '')}/api/auth/me`, {
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`, // ✅ توکن واقعی کاربر
       },
     });
 
     if (!res.ok) {
       // توکن منقضی یا نامعتبر است
-      if (res.status === 401) localStorage.removeItem('token');
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('token');
+      }
       return null;
     }
     return await res.json().catch(() => null);
   } catch {
-    return null;
+    return null; // خطای شبکه → کاربر را بیرون نکن
   }
 }
 
