@@ -128,5 +128,10 @@
 
   <script type="module" src="./js/guard.js"></script>
   <script type="module" src="./js/main.js"></script>
+  <script>
+  // حتی اگر ماژولهای JS لود نشوند، فرم بهصورت نیتیو (GET) ارسال نشود
+  document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+</script>
+
 </body>
 </html>
